@@ -1,0 +1,79 @@
+name: crowdpulse
+
+x-backend: &backend
+  build: ./backend
+  environment: &backend-env
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: 5432
+    POSTGRES_USER: ${POSTGRES_USER:-crowdpulse}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    POSTGRES_DB: ${POSTGRES_DB:-crowdpulse}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    CORS_ORIGINS: ${CORS_ORIGINS:-[]}
+    WIKIPEDIA_USER_AGENT: ${WIKIPEDIA_USER_AGENT:-crowdTap/0.2 (English Wikipedia topic research; local development)}
+    WIKIPEDIA_TIMEOUT_SECONDS: ${WIKIPEDIA_TIMEOUT_SECONDS:-6}
+    WIKIPEDIA_MAX_RETRIES: ${WIKIPEDIA_MAX_RETRIES:-1}
+    PAGEVIEWS_MAX_SPAN_DAYS: ${PAGEVIEWS_MAX_SPAN_DAYS:-366}
+    PAGEVIEWS_CHUNK_DAYS: ${PAGEVIEWS_CHUNK_DAYS:-90}
+    PAGEVIEWS_BUDGET_SECONDS: ${PAGEVIEWS_BUDGET_SECONDS:-25}
+    PAGEVIEWS_RECENT_DAYS: ${PAGEVIEWS_RECENT_DAYS:-7}
+    PAGEVIEWS_FRESHNESS_SECONDS: ${PAGEVIEWS_FRESHNESS_SECONDS:-3600}
+    PAGEVIEWS_MISSING_RETRY_SECONDS: ${PAGEVIEWS_MISSING_RETRY_SECONDS:-21600}
+    READINESS_TIMEOUT_SECONDS: ${READINESS_TIMEOUT_SECONDS:-3}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-crowdpulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-crowdpulse}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  report-worker:
+    <<: *backend
+    command: ["python", "-m", "app.reporting.worker"]
+    environment:
+      <<: *backend-env
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      backend:
+        condition: service_started
+
+volumes:
+  postgres_data:

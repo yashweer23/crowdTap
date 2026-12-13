@@ -1,0 +1,33 @@
+[project]
+name = "crowdtap-backend"
+version = "0.1.0"
+description = "crowdTap public interest and trend intelligence API"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115,<1.0",
+  "uvicorn>=0.34,<1.0",
+  "pydantic>=2.10,<3.0",
+  "pydantic-settings>=2.7,<3.0",
+  "sqlalchemy[asyncio]>=2.0,<2.1",
+  "psycopg[binary]>=3.2,<4.0",
+  "alembic>=1.14,<2.0",
+  "httpx[socks]>=0.28,<1.0",
+  "statsmodels>=0.14.4,<0.15",
+  "numpy>=1.26,<3",
+  "pandas>=2.2,<4",
+  "scipy>=1.11,<2",
+]
+
+[project.optional-dependencies]
+advanced = [
+  "prophet>=1.2,<2",
+  "xgboost-cpu>=3.1,<4; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "xgboost>=3.1,<4; sys_platform != 'linux' or platform_machine != 'x86_64'",
+]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+url = "https://pypi.org/simple"
+default = true

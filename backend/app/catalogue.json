@@ -1,0 +1,9 @@
+{
+  "version": "en-wiki-v1",
+  "categories": {
+    "Technology": ["Python (programming language)", "Artificial intelligence", "iPhone"],
+    "Film": ["Inception", "Interstellar (film)", "The Dark Knight"],
+    "Sports": ["Lionel Messi", "Virat Kohli", "Serena Williams"],
+    "Business": ["Microsoft", "Apple Inc.", "Nvidia"]
+  }
+}
